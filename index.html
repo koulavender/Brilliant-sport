@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Ultimate Tennis</title>
+
+<style>
+body {
+  margin:0;
+  background:#0a0a0a;
+  color:#00ffff;
+  text-align:center;
+}
+
+canvas {
+  display:block;
+  margin:auto;
+  width:95%;
+  max-width:1000px;
+  border:3px solid cyan;
+  background:#111;
+}
+
+/* スティック */
+.joystick {
+  position:fixed;
+  bottom:20px;
+  width:120px;
+  height:120px;
+  background:#222;
+  border-radius:50%;
+}
+
+#leftJoy { left:20px; }
+#rightJoy { right:20px; }
+
+.stick {
+  width:50px;
+  height:50px;
+  background:#00ffff;
+  border-radius:50%;
+  position:absolute;
+  top:35px;
+  left:35px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🎾 ULTIMATE TENNIS</h2>
+
+<canvas id="game" width="800" height="400"></canvas>
+
+<div id="leftJoy" class="joystick"><div class="stick" id="stick1"></div></div>
+<div id="rightJoy" class="joystick"><div class="stick" id="stick2"></div></div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// 🔊 音
+const hitSound = new Audio("https://www.soundjay.com/button/sounds/button-16.mp3");
+
+// プレイヤー位置
+let leftX = 50, leftY = 150;
+let rightX = 740, rightY = 150;
+
+// ボール
+let ballX = 400, ballY = 200;
+let ballDX = 2.5, ballDY = 1.5;
+
+// スティック処理
+function setupStick(stickId, callback){
+  const stick = document.getElementById(stickId);
+
+  stick.parentElement.addEventListener("touchmove", e=>{
+    let rect = stick.parentElement.getBoundingClientRect();
+    let x = e.touches[0].clientX - rect.left;
+    let y = e.touches[0].clientY - rect.top;
+
+    let dx = x - 60;
+    let dy = y - 60;
+
+    let dist = Math.sqrt(dx*dx + dy*dy);
+    if(dist > 40){
+      dx = dx/dist*40;
+      dy = dy/dist*40;
+    }
+
+    stick.style.left = (35 + dx) + "px";
+    stick.style.top = (35 + dy) + "px";
+
+    callback(dx,dy);
+  });
+
+  stick.parentElement.addEventListener("touchend", ()=>{
+    stick.style.left="35px";
+    stick.style.top="35px";
+  });
+}
+
+// 左操作
+setupStick("stick1",(dx,dy)=>{
+  leftX += dx*0.1;
+  leftY += dy*0.1;
+});
+
+// 右操作
+setupStick("stick2",(dx,dy)=>{
+  rightX += dx*0.1;
+  rightY += dy*0.1;
+});
+
+// 更新
+function update(){
+
+  ballX += ballDX;
+  ballY += ballDY;
+
+  if(ballY < 0 || ballY > 400) ballDY *= -1;
+
+  // 左ヒット
+  if(ballX < leftX+20 && ballY > leftY && ballY < leftY+80){
+    ballDX = Math.abs(ballDX)*1.05;
+    hitSound.currentTime = 0;
+    hitSound.play();
+  }
+
+  // 右ヒット
+  if(ballX > rightX-10 && ballY > rightY && ballY < rightY+80){
+    ballDX = -Math.abs(ballDX)*1.05;
+    hitSound.currentTime = 0;
+    hitSound.play();
+  }
+
+  // コート制限
+  leftX = Math.max(0, Math.min(350, leftX));
+  rightX = Math.max(450, Math.min(790, rightX));
+
+  leftY = Math.max(0, Math.min(320, leftY));
+  rightY = Math.max(0, Math.min(320, rightY));
+}
+
+// 描画
+function draw(){
+  ctx.clearRect(0,0,800,400);
+
+  ctx.fillStyle="#111";
+  ctx.fillRect(0,0,800,400);
+
+  ctx.strokeStyle="cyan";
+  ctx.strokeRect(0,0,800,400);
+
+  ctx.beginPath();
+  ctx.moveTo(400,0);
+  ctx.lineTo(400,400);
+  ctx.stroke();
+
+  ctx.fillStyle="red";
+  ctx.fillRect(leftX,leftY,20,80);
+
+  ctx.fillStyle="blue";
+  ctx.fillRect(rightX,rightY,20,80);
+
+  ctx.beginPath();
+  ctx.arc(ballX,ballY,8,0,Math.PI*2);
+  ctx.fillStyle="white";
+  ctx.fill();
+}
+
+// ループ
+function loop(){
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+
+</body>
+</html>
